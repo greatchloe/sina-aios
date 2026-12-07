@@ -932,12 +932,13 @@ $('o-table').onclick = async e=>{
 /* ── 인쇄 ── */
 /* ── 인쇄: 거래명세서 — 기존 신아푸드 ERP 거래명세서 양식(11/12 삼성점 출력본, 대표 11/16 「이 서식 그대로」) ──
    업무도구/납품명세서.py 의 slip_html·CSS 와 같은 모양. 둘 중 하나를 고치면 다른 쪽도 같이 고친다(11/17).
-   A4 위쪽 절반(148.5mm)에 한 장 — 아래 절반은 비워 둔다(대표 11/16). 도장 칸은 비워 둔다. */
+   A4 한 장에 위 「공급받는자 보관용」·아래 「공급자 보관용」 두 부(대표 12/7 — 11/16의 「아래 절반 비움」을 바꿈). 도장 칸은 비워 둔다. */
 const SLIP_BANK = '국민 116601-04-231975 권효서(신아푸드)';   // me.bank 가 비었을 때(기존 명세서 아래 줄)
 const SLIP_DONG = '(대저1동)';
 const SLIP_CSS = `@page erp{size:A4;margin:0}
-#print .erp{page:erp;height:148.5mm;padding:7mm 9mm 0;box-sizing:border-box;overflow:hidden;border-bottom:1px dashed #999;
-  font-family:'Gulim','Malgun Gothic',sans-serif;color:#000;font-size:11px;page-break-after:always}
+#print .erp{page:erp;height:148mm;padding:7mm 9mm 0;box-sizing:border-box;overflow:hidden;border-bottom:1px dashed #999;
+  font-family:'Gulim','Malgun Gothic',sans-serif;color:#000;font-size:11px;page-break-inside:avoid}
+#print .erp:last-child{border-bottom:0}
 #print .erp table{border-collapse:collapse;table-layout:fixed;width:100%}
 #print .erp td{border:1px solid #000;padding:0 3px;font-weight:normal;overflow:hidden;background:none;font-size:11px}
 #print .erp .c{text-align:center}#print .erp .r{text-align:right}#print .erp .b{font-weight:bold}
@@ -953,7 +954,7 @@ const SLIP_CSS = `@page erp{size:A4;margin:0}
 #print .erp .ft{display:flex;justify-content:space-between;margin-top:1.5mm;font-size:11px}`;
 (()=>{ const st=document.createElement('style'); st.textContent=SLIP_CSS; document.head.appendChild(st); })();
 
-function slipHTML(s){
+function slipHTML(s, copy=''){
   const c = cust(s.code), me = db.me;
   const e = v => String(v ?? '').replace(/[&<>"]/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[ch]));
   const num = v => Number(v).toLocaleString('ko-KR',{minimumFractionDigits:1,maximumFractionDigits:1});   // 단가: 46,000.0
@@ -986,7 +987,7 @@ function slipHTML(s){
 <tr class="h"><td>No</td><td>품명</td><td>규격</td><td>수량</td><td>단가</td><td>금액</td><td>비고</td></tr>${items}</table>
 <table class="sum" style="margin-top:-1px"><tr><td>전 일 잔 액</td><td>입 금 액</td><td>현 재 잔 액</td><td>공 급 가 액</td><td>부 가 세</td><td>합 계 금 액</td></tr>
 <tr class="v"><td>${won(prev)}</td><td></td><td>${won(prev + s.total)}</td><td>${won(s.total)}</td><td></td><td>${won(s.total)}</td></tr></table>
-<div class="ft"><span>${e(me.bank||SLIP_BANK)}</span><span>1 / 1</span></div>${memo?`<div style="margin-top:1mm">메모: ${e(memo)}</div>`:''}</div>`;
+<div class="ft"><span>${e(me.bank||SLIP_BANK)}</span><span class="b">${e(copy)}</span><span>1 / 1</span></div>${memo?`<div style="margin-top:1mm">메모: ${e(memo)}</div>`:''}</div>`;
 }
 // 명세서 아래 잔액 줄. 월말에 한 달 치를 받는 거래처(택배비 기준 monthly, 대표 11/16)는 「이번 달」만 크게 보여 주고
 // 지난달까지 남은 미수는 작게 따로 적는다. 장부의 실제 미수금(balance)은 바꾸지 않는다.
@@ -1003,7 +1004,7 @@ function slipBalanceText(s){
   // 지난달까지 미수(carry)는 명세서에 적지 않는다(대표 11/16) — 실제 미수금은 장부 미수금 현황에만.
   return `${mon}월 전잔액 ${won(m)} · 금일 ${won(s.total)} · ${mon}월 누계 ${won(m+s.total)}`;
 }
-function printSlip(s){ $('print').innerHTML = slipHTML(s); setTimeout(()=>window.print(),50); }
+function printSlip(s){ $('print').innerHTML = slipHTML(s,'(공급받는자 보관용)') + slipHTML(s,'(공급자 보관용)'); setTimeout(()=>window.print(),50); }
 
 /* ── 잔액 계산 ── */
 // 전환 기준일(settings 「opening_date」)이 있으면 기초잔액은 그날 시작 잔액이고, 그 전 명세서·입금은 잔액에 넣지 않는다.
